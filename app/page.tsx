@@ -167,9 +167,28 @@ export default function Bureau() {
     }, 3500);
   }, [me, request]);
 
+  // The citizen's checklist: five things worth doing at the Bureau, ticked off as they happen.
+  const [maxPresses, setMaxPresses] = useState(0);
+  useEffect(() => setMaxPresses((n) => Math.max(n, presses)), [presses]);
+  const mineAll = matters.filter((m) => m.citizen === me?.name);
+  const tasks = [
+    { label: "Get one LED approved", done: mineAll.some((m) => m.status === "approved") },
+    { label: "Mash the button five times and see how many applications you get", done: maxPresses >= 5 },
+    { label: "Shout at the Bureau", done: mineAll.some((m) => m.status === "denied" && m.request === m.request.toUpperCase()) },
+    {
+      label: "Object during a cooling-off period and cancel a run mid-sleep",
+      done: Object.keys(done).some((k) => k.startsWith("object:")),
+    },
+    {
+      label: "Co-sign for a stranger (bring a friend, or a second device)",
+      done: Object.entries(done).some(([k, v]) => k.startsWith("cosign:") && v === "stranger"),
+    },
+  ];
+
   const act = (type: "cosign" | "object" | "react", m: Matter, extra: Record<string, unknown> = {}) => {
     if (!me) return;
-    setDone((d) => ({ ...d, [`${type}:${m.appId}`]: "sent" }));
+    const stranger = type === "cosign" && m.citizen !== me.name;
+    setDone((d) => ({ ...d, [`${type}:${m.appId}`]: stranger ? "stranger" : "sent" }));
     void send({ type, appId: m.appId, citizen: me.name, ...extra });
   };
 
@@ -332,6 +351,20 @@ export default function Bureau() {
             </article>
           );
         })}
+      </section>
+
+      <section className="card">
+        <h2>
+          Things to try <span className="count">{tasks.filter((t) => t.done).length} / 5</span>
+        </h2>
+        <ol className="tasks">
+          {tasks.map((t) => (
+            <li key={t.label} className={t.done ? "done" : ""}>
+              <span className="box">{t.done ? "✓" : ""}</span>
+              {t.label}
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="card">
