@@ -391,6 +391,33 @@ export const objectionsDesk = inngest.createFunction(
   },
 );
 
+const TROLLEY_NOTICES = [
+  "The tea trolley has passed. Productivity is unchanged.",
+  "A clerk has wound the office clock. It is still the wrong time.",
+  "The stapler has been returned to its rightful desk. No questions were asked.",
+  "The Ministry of Darkness has asked, again, that the blinds be closed.",
+  "The suggestion box was emptied. It contained one suggestion: fewer forms. It has been filed.",
+];
+
+/**
+ * CRON, as a courtesy to the brief: every five minutes the tea trolley does its round,
+ * whether or not anybody wants an LED.
+ */
+export const teaTrolley = inngest.createFunction(
+  { id: "tea-trolley", triggers: [{ cron: "*/5 * * * *" }] },
+  async ({ step }) => {
+    const notice = await step.run("push-the-trolley", () =>
+      TROLLEY_NOTICES[Math.floor(Math.random() * TROLLEY_NOTICES.length)],
+    );
+
+    await step.run("post-notice", () =>
+      record({ appId: "", citizen: "", request: "" }, "window", notice, undefined, "note"),
+    );
+
+    return { notice };
+  },
+);
+
 export const functions = [
   intakeWindow,
   processApplication,
@@ -400,4 +427,5 @@ export const functions = [
   switchOperator,
   objectionsDesk,
   satisfactionScorer,
+  teaTrolley,
 ];
