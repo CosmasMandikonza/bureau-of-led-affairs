@@ -10,17 +10,17 @@ const REQUESTS = [
   { key: "shout", text: "TURN THE LED ON NOW", note: "Shouting. See what happens." },
 ] as const;
 
-const DESKS: Record<Stage, string> = {
-  window: "Intake window",
-  clerk: "Clerk",
-  stamp: "Rubber stamp",
-  departments: "Three departments",
-  notary: "Notary",
-  cosign: "Co-signature",
-  cooling: "Cooling-off",
-  letter: "Approval letter",
-  switch: "Switch Operator",
-  closed: "Closed",
+const DESKS: Record<Stage, { name: string; uses: string }> = {
+  window: { name: "Intake window", uses: "debounce" },
+  clerk: { name: "Clerk", uses: "priority · fail fast · concurrency keys" },
+  stamp: { name: "Rubber stamp", uses: "durable steps" },
+  departments: { name: "Three departments", uses: "fan-out · batching" },
+  notary: { name: "Notary", uses: "invoke · throttling" },
+  cosign: { name: "Co-signature", uses: "wait for event" },
+  cooling: { name: "Cooling-off period", uses: "sleep and cancel" },
+  letter: { name: "Approval letter", uses: "agent evals" },
+  switch: { name: "Switch Operator", uses: "invoke · concurrency" },
+  closed: { name: "Filed away", uses: "" },
 };
 
 type Matter = {
@@ -31,6 +31,9 @@ type Matter = {
   status: Stamp["status"];
   line: string;
   at: number;
+  /** The furthest desk the paper reached before it was closed. */
+  reached: Stage;
+  entries: number;
 };
 
 function useCitizen() {
@@ -105,6 +108,8 @@ export default function Bureau() {
       if (s.primitive) witnessed.add(s.primitive);
       if (!s.appId || closed) continue;
       byId.set(s.appId, {
+        reached: s.stage === "closed" ? (prev?.reached ?? "window") : s.stage,
+        entries: (prev?.entries ?? 0) + 1,
         appId: s.appId,
         citizen: s.citizen || prev?.citizen || "A citizen",
         request: s.request || prev?.request || "",
@@ -115,7 +120,7 @@ export default function Bureau() {
       });
     }
     return {
-      matters: [...byId.values()].sort((a, b) => b.at - a.at).slice(0, 12),
+      matters: [...byId.values()].sort((a, b) => b.at - a.at).slice(0, 8),
       log: log.reverse().slice(0, 80),
       witnessed,
       led,
@@ -125,8 +130,29 @@ export default function Bureau() {
   // The LED is on only while an authorised three-second window is open.
   const lit = !!led && led.on && now - led.at < 4500;
 
+  // A small bell when the LED comes on. The audio context is created on the first button press.
+  const audio = useRef<AudioContext | null>(null);
+  useEffect(() => {
+    const ctx = audio.current;
+    if (!lit || !ctx) return;
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 1318;
+      gain.gain.setValueAtTime(0.25, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.2);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 1.2);
+    } catch {}
+  }, [lit]);
+
   const press = useCallback(() => {
     if (!me) return;
+    try {
+      audio.current ??= new AudioContext();
+    } catch {}
     setPresses((n) => {
       const next = n + 1;
       void send({ type: "press", citizenId: me.id, citizen: me.name, request, presses: next });
@@ -153,7 +179,18 @@ export default function Bureau() {
       </header>
 
       <section className="lamp" aria-live="polite">
-        <div className={lit ? "led on" : "led"} role="img" aria-label={lit ? "LED on" : "LED off"} />
+        <svg
+          className={lit ? "led on" : "led"}
+          viewBox="0 0 60 96"
+          role="img"
+          aria-label={lit ? "LED on" : "LED off"}
+        >
+          <line x1="23" y1="58" x2="23" y2="96" className="leg" />
+          <line x1="37" y1="58" x2="37" y2="86" className="leg" />
+          <path d="M12 54 V26 a18 18 0 0 1 36 0 V54 Z" className="dome" />
+          <rect x="8" y="52" width="44" height="7" rx="1.5" className="flange" />
+          <path d="M20 22 a11 11 0 0 1 9 -9" className="glint" />
+        </svg>
         <p className="lampline">
           {lit ? (
             <>
@@ -203,7 +240,8 @@ export default function Bureau() {
           ))}
         </ul>
         <p className="hint">
-          One approved LED shows eleven. Choose the shouting option once to see the twelfth: fail fast.
+          One approved LED shows eleven. Choose the shouting option once to see the twelfth: fail fast. There is
+          also a tea trolley on a cron job, because the brief mentioned one.
         </p>
       </section>
 
@@ -216,28 +254,59 @@ export default function Bureau() {
               : "Unlocking the front door…"}
           </p>
         )}
-        {matters.map((m) => {
+        {matters.map((m, idx) => {
           const mine = m.citizen === me?.name;
-          const at = STAGES.indexOf(m.stage);
           return (
             <article key={m.appId} className={`matter ${m.status}`}>
               <p className="mhead">
                 <b>{m.appId}</b> · {m.citizen}
-                {mine ? " (you)" : ""} <span className={`status ${m.status}`}>{m.status}</span>
+                {mine ? " (you)" : ""}
               </p>
               <p className="req">&ldquo;{m.request}&rdquo;</p>
-              <ol className="desks" aria-label="Progress">
-                {STAGES.map((s, i) => (
-                  <li
-                    key={s}
-                    title={DESKS[s]}
-                    className={i < at ? "past" : i === at ? "here" : ""}
-                  />
-                ))}
-              </ol>
+              {m.status !== "pending" && <span className={`rubber ${m.status}`}>{m.status}</span>}
+              {idx === 0 ? (
+                <ol className="slip" aria-label="Routing slip">
+                  {STAGES.slice(0, -1).map((st, i) => {
+                    const reached = STAGES.indexOf(m.reached);
+                    const state =
+                      m.status === "approved" || i < reached
+                        ? "done"
+                        : i === reached
+                          ? m.status === "pending"
+                            ? "here"
+                            : "stopped"
+                          : "todo";
+                    return (
+                      <li key={st} className={state}>
+                        <span className="box">{state === "done" ? "✓" : state === "stopped" ? "✗" : ""}</span>
+                        <span className="desk">
+                          {DESKS[st].name}
+                          <small>{DESKS[st].uses}</small>
+                        </span>
+                        {state === "done" && <span className="ok">passed</span>}
+                        {state === "here" && <span className="now">here</span>}
+                        {state === "stopped" && <span className="no">{m.status}</span>}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : null}
               <p className="where">
-                <b>{DESKS[m.stage]}:</b> {m.line}
+                <b>{DESKS[m.stage].name}:</b> {m.line}
               </p>
+              {m.status === "approved" && idx === 0 && (
+                <div className="cert">
+                  <p className="certhead">Certificate of Illumination</p>
+                  <p>
+                    This certifies that <b>{m.citizen}</b> caused one (1) light-emitting diode to be lit for three
+                    (3) seconds, case <b>{m.appId}</b>.
+                  </p>
+                  <p className="tally">
+                    Cost to the public: {m.entries} entries in the record, 9 desks, 8 functions, 12 primitives, 3
+                    departmental opinions nobody read, 1 co-signature and 0 shortcuts.
+                  </p>
+                </div>
+              )}
               {m.status === "pending" && m.stage === "cosign" && (
                 <button
                   className="small"
