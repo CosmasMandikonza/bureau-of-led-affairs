@@ -298,13 +298,13 @@ export const departmentReview = inngest.createFunction(
 
 /**
  * BATCHING: the filing cabinet. Opening the drawer is expensive, so memos wait
- * and go in together, up to 25 at a time or whatever arrives in 5 seconds.
+ * and go in together, up to 5 at a time or whatever arrives in 5 seconds.
  */
 export const filingCabinet = inngest.createFunction(
   {
     id: "filing-cabinet",
     triggers: [memoFiled],
-    batchEvents: { maxSize: 25, timeout: "5s" },
+    batchEvents: { maxSize: 5, timeout: "5s" },
   },
   async ({ events, step }) => {
     const memos = events.map((e) => e.data);
