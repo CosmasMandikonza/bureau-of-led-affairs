@@ -242,8 +242,8 @@ export default function Bureau() {
           ))}
         </div>
         <h2>2. Press the button</h2>
-        <button className="big" onClick={press} disabled={!me}>
-          Request illumination
+        <button className="big" onClick={press} disabled={!me || connectionStatus !== "open"}>
+          {connectionStatus === "open" ? "Request illumination" : "Unlocking the front door…"}
         </button>
         <p className="hint">
           {presses === 0
