@@ -7,6 +7,10 @@ application is debounced, queued by politeness, reviewed, stamped, circulated to
 notarised, co-signed by a stranger, left to cool off, approved in writing by a deputy under-clerk
 whose prose is scored, and finally handed to the one person allowed to touch the switch.
 
+**Try it: https://bureau-of-led-affairs.vercel.app**
+
+![An approved application with its routing slip and Certificate of Illumination](docs/screenshot.png)
+
 Built for Inngest's [12 Days of Workflows](https://www.inngest.com/12-days-of-workflows) build-a-thon.
 
 ## Why it's weird, and why it works
@@ -46,6 +50,8 @@ All of it lives in [`lib/functions.ts`](lib/functions.ts).
 - **The routing slip.** Your application travels nine desks. Each is stamped as it passes, with the
   primitive that desk runs on printed beside it.
 - **Primitives witnessed.** A badge lights the moment each primitive really fires. It reaches 12 / 12.
+- **Things to try.** A five-item checklist that ticks itself off: get approved, mash the button, shout,
+  object to somebody, co-sign for a stranger.
 - **The certificate.** An approved citizen receives a Certificate of Illumination that tallies what
   three seconds of light cost the public.
 
