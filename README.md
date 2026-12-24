@@ -2,7 +2,7 @@
 
 **One simple thing:** an LED turns on for three seconds.
 
-**How:** you file Form LED-1 with a government office made of eight Inngest functions. Your
+**How:** you file Form LED-1 with a government office made of nine Inngest functions. Your
 application is debounced, queued by politeness, reviewed, stamped, circulated to three departments,
 notarised, co-signed by a stranger, left to cool off, approved in writing by a deputy under-clerk
 whose prose is scored, and finally handed to the one person allowed to touch the switch.
@@ -35,7 +35,19 @@ There is no database. The live view is Inngest Realtime, and all state is the wo
 | 11 | Batching | Department memos go into the filing cabinet together: one drawer-opening per batch. | `filingCabinet` |
 | 12 | Agent Evals | Two deputy under-clerks (terse, verbose) draft the approval letter in a `group.experiment`. It is scored for bureaucracy at once, and for citizen satisfaction later with a deferred scorer. | `approval-letter-tone` |
 
+There is also a thirteenth thing: a tea trolley on a cron job (`teaTrolley`), which posts a notice
+every five minutes whether or not anyone wants an LED. The brief mentioned a cron job.
+
 All of it lives in [`lib/functions.ts`](lib/functions.ts).
+
+## What you see
+
+- **The LED.** One drawn 5mm LED at the top of the page, shared by everyone looking at it.
+- **The routing slip.** Your application travels nine desks. Each is stamped as it passes, with the
+  primitive that desk runs on printed beside it.
+- **Primitives witnessed.** A badge lights the moment each primitive really fires. It reaches 12 / 12.
+- **The certificate.** An approved citizen receives a Certificate of Illumination that tallies what
+  three seconds of light cost the public.
 
 ## Run it locally
 

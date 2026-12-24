@@ -71,6 +71,7 @@ export default function Bureau() {
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [done, setDone] = useState<Record<string, string>>({});
   const [now, setNow] = useState(() => Date.now());
+  const mattersRef = useRef<HTMLElement | null>(null);
 
   const { messages, connectionStatus } = useRealtime({
     channel: bureau,
@@ -159,7 +160,11 @@ export default function Bureau() {
       return next;
     });
     if (pressTimer.current) clearTimeout(pressTimer.current);
-    pressTimer.current = setTimeout(() => setPresses(0), 3500);
+    pressTimer.current = setTimeout(() => {
+      setPresses(0);
+      // Once the mashing stops, walk the citizen over to their paperwork.
+      mattersRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 3500);
   }, [me, request]);
 
   const act = (type: "cosign" | "object" | "react", m: Matter, extra: Record<string, unknown> = {}) => {
@@ -228,24 +233,7 @@ export default function Bureau() {
         </p>
       </section>
 
-      <section className="card">
-        <h2>
-          Primitives witnessed <span className="count">{witnessed.size} / 12</span>
-        </h2>
-        <ul className="badges">
-          {PRIMITIVES.map((p) => (
-            <li key={p} className={witnessed.has(p) ? "badge lit" : "badge"}>
-              {p}
-            </li>
-          ))}
-        </ul>
-        <p className="hint">
-          One approved LED shows eleven. Choose the shouting option once to see the twelfth: fail fast. There is
-          also a tea trolley on a cron job, because the brief mentioned one.
-        </p>
-      </section>
-
-      <section className="card">
+      <section className="card" ref={mattersRef}>
         <h2>Open matters</h2>
         {matters.length === 0 && (
           <p className="hint">
@@ -302,7 +290,7 @@ export default function Bureau() {
                     (3) seconds, case <b>{m.appId}</b>.
                   </p>
                   <p className="tally">
-                    Cost to the public: {m.entries} entries in the record, 9 desks, 8 functions, 12 primitives, 3
+                    Cost to the public: {m.entries} entries in the record, 9 desks, 9 functions, 12 primitives, 3
                     departmental opinions nobody read, 1 co-signature and 0 shortcuts.
                   </p>
                 </div>
@@ -347,6 +335,23 @@ export default function Bureau() {
       </section>
 
       <section className="card">
+        <h2>
+          Primitives witnessed <span className="count">{witnessed.size} / 12</span>
+        </h2>
+        <ul className="badges">
+          {PRIMITIVES.map((p) => (
+            <li key={p} className={witnessed.has(p) ? "badge lit" : "badge"}>
+              {p}
+            </li>
+          ))}
+        </ul>
+        <p className="hint">
+          One approved LED shows eleven. Choose the shouting option once to see the twelfth: fail fast. There is
+          also a tea trolley on a cron job, because the brief mentioned one.
+        </p>
+      </section>
+
+      <section className="card">
         <h2>Public record</h2>
         <ul className="log">
           {log.length === 0 && <li className="hint">Nothing on file.</li>}
@@ -362,7 +367,7 @@ export default function Bureau() {
 
       <footer>
         <p>
-          One simple thing: an LED turns on for three seconds. Eight Inngest functions, twelve primitives,
+          One simple thing: an LED turns on for three seconds. Nine Inngest functions, twelve primitives,
           and the live view is Inngest Realtime. No database.
         </p>
         <p>
